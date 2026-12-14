@@ -1,52 +1,451 @@
-# Troubleshooting & FAQs
+# MeshCore SAME/EAS Alerter - Troubleshooting Guide
 
-Solutions for common issues. For hardware setup, see [HARDWARE.md](HARDWARE.md).
+This guide helps diagnose and resolve common issues with the MeshCore SAME/EAS Alerter.
 
-## MeshCore Connection Failed
+## Table of Contents
 
-**Problem**: "Cannot connect to MeshCore" or "Error connecting to serial port"
+1. [Application Won't Start](#application-wont-start)
+2. [RTL-SDR Device Not Detected](#rtl-sdr-device-not-detected)
+3. [No SAME Alerts Being Received](#no-same-alerts-being-received)
+4. [Messages Not Appearing in MeshCore](#messages-not-appearing-in-meshcore)
+5. [Connection Issues](#connection-issues)
+6. [Duplicate Channels](#duplicate-channels)
+7. [Performance Issues](#performance-issues)
 
+---
+
+## Application Won't Start
+
+### Problem: Container exits immediately or fails to start
+
+**Docker Error**: `failed to solve: process "/bin/sh -c cargo build --release" did not complete successfully`
+
+**Solution**:
+1. Check internet connectivity: `ping github.com`
+2. Ensure Docker has internet access
+3. Try rebuilding: `docker-compose down -v && docker-compose up --build`
+4. Check Docker logs: `docker-compose logs meshcore-alerter`
+
+**GLIBC Compatibility Issue** (error: `GLIBC_2.39 not found`):
+- Occurs when builder and runtime Debian versions don't match
+- **Solution**: Dockerfile uses matching Debian versions (both bookworm)
+- Verify in Dockerfile: builder should use `rust:bookworm`, runtime `debian:bookworm-slim`
+
+### Problem: "Successfully connected" but no alerts received
+
+**Possible Causes**:
+- RTL-SDR not receiving signals
+- Frequency is incorrect
+- Sample rate mismatch
+- Application crashed silently
+
+**Solution**:
 ```bash
-# Find correct device
+# Check application logs
+docker-compose logs meshcore-alerter
+
+# Monitor in real-time
+docker-compose logs -f meshcore-alerter
+
+# Check for errors (exit code should be 0)
+docker-compose ps
+```
+
+---
+
+## RTL-SDR Device Not Detected
+
+### Problem: "WARNING: No RTL-SDR device detected"
+
+**Possible Causes**:
+1. RTL-SDR not connected to USB
+2. Device not passed to container
+3. Driver not installed on host
+4. Permission denied
+
+**Solution**:
+
+**Step 1**: Verify device is connected on host
+```bash
+# On host machine
+lsusb | grep Realtek  # or look for "0bda:2838"
+rtl_test  # Should show signal strength without errors
+```
+
+**Step 2**: Check Docker mappings in `docker-compose.yml`
+```yaml
+devices:
+  - /dev/bus/usb:/dev/bus/usb  # Correct
+  - /dev/ttyUSB0:/dev/ttyUSB0  # MeshCore only, not needed for RTL-SDR
+```
+
+**Step 3**: Verify inside container
+```bash
+docker-compose exec meshcore-alerter rtl_test
+# Should output: Found 1 device(s)
+```
+
+**Step 4**: Check permissions
+```bash
+# Host: ensure user is in `plugdev` or `dialout` group
+groups $USER
+# If not: sudo usermod -a -G plugdev,dialout $USER
+# Then log out and log back in
+```
+
+**Step 5**: Restart container
+```bash
+docker-compose down
+docker-compose up -d
+docker-compose logs meshcore-alerter
+```
+
+---
+
+## No SAME Alerts Being Received
+
+### Problem: Container running but no "Received SAME message" in logs
+
+**Possible Causes**:
+1. Frequency is wrong - no signals at that frequency
+2. RTL-SDR tuner (`rtl_fm`) crashed
+3. Sample rate mismatch
+4. No SAME broadcasts active in your area
+5. Signal too weak
+
+**Solution**:
+
+**Step 1**: Verify frequency
+```bash
+# Check what frequency alerter is using
+docker-compose logs meshcore-alerter | grep "Frequency:"
+# Should show: "Frequency: 162.550 MHz" or your configured frequency
+
+# SAME/EAS frequencies:
+# 162.400, 162.425, 162.450, 162.475, 162.500, 162.525, 162.550 MHz
+# 162.575, 162.600 MHz
+
+# For other regions, check: https://www.weather.gov/nwr/
+```
+
+**Step 2**: Verify RTL-FM is running inside container
+```bash
+docker-compose exec meshcore-alerter ps aux | grep rtl_fm
+# Should see: rtl_fm -f 162550000 -s 48000 -r 48000
+```
+
+**Step 3**: Test frequency manually
+```bash
+# In container
+docker-compose exec meshcore-alerter bash
+rtl_fm -f 162550000 -s 48000 -r 48000  # Ctrl+C to stop
+# Listen for audio (or pipe to audio player)
+```
+
+**Step 4**: Check signal strength
+```bash
+# Signal quality should be visible in rtl_fm output
+# Look for agc_gain values and signal levels
+docker-compose logs -f meshcore-alerter | grep -i "agc\|squelch\|gain"
+```
+
+**Step 5**: Test with real SAME broadcasts
+- EAS test messages are broadcast every Wednesday at 10 AM local time (USA)
+- Or trigger a test with: `echo 'ZCZC-EAS-RWT-...' | ...` (requires SAME message format)
+
+---
+
+## Messages Not Appearing in MeshCore
+
+### Problem: Logs show "Message sent successfully" but message doesn't appear in channel
+
+**Root Causes & Solutions**:
+
+#### **Issue 1: Multiple Messages Sent Too Quickly**
+
+The application enforces a **20-second minimum interval** between messages to prevent spam.
+
+```rust
+const MIN_MESSAGE_INTERVAL_SECS: u64 = 20;
+```
+
+**Solution**: Wait at least 20 seconds between sending test alerts.
+
+**Verification**:
+```bash
+docker-compose logs meshcore-alerter | grep "Rate limiting"
+```
+
+#### **Issue 2: Duplicate Channels**
+
+If channels with the same name exist, the application uses the first one found, which might not be the channel you're viewing.
+
+**Check for duplicates**:
+```bash
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 get_channels
+# Example output showing duplicates:
+# 1: testing [cf80cd8aed482d5d1527d7dc72fceff8]
+# 2: testing [cf80cd8aed482d5d1527d7dc72fceff8]
+```
+
+**Fix**:
+```bash
+# Remove duplicate channels (keep the lower number)
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 remove_channel 2
+
+# Verify only one remains
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 get_channels
+```
+
+#### **Issue 3: Device Not Synchronized**
+
+The MeshCore device might not be displaying messages that were sent while it was initializing.
+
+**Solution**:
+1. Wait 30 seconds after container starts before testing
+2. Send a test message manually:
+```bash
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 chan 1 "Test message from Docker"
+```
+3. Check if it appears in MeshCore CLI:
+```bash
+# In a separate terminal, on the MeshCore device:
+meshcli -s /dev/ttyUSB1
+> get_channels
+> recv  # Read next message
+```
+
+#### **Issue 4: Message Delivery Timing**
+
+Messages are sent via subprocess calls to `meshcli`, which opens/closes the serial connection for each message. The application now waits 500ms after sending to ensure the device processes the message.
+
+**Verify message was actually sent**:
+```bash
+# Enable debug logging
+docker-compose down
+# Edit docker-compose.yml, change LOG_LEVEL to "debug"
+docker-compose up -d
+docker-compose logs -f meshcore-alerter | grep -i "sending\|meshcli"
+```
+
+**Expected output**:
+```
+[DEBUG] Sending message to channel 1 via meshcli: 📖 Test: ...
+[DEBUG] meshcli response: (empty or success message)
+```
+
+#### **Issue 5: Channel Numbers vs Names**
+
+MeshCore routing is **always by numeric channel ID**, not name. The application maps `#weather` → `0`, `#testing` → `1`, etc.
+
+**Verify mapping**:
+```bash
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 get_channels
+# Note the numeric IDs (0, 1, 2, etc.)
+
+# Check application's channel mapping
+docker-compose logs meshcore-alerter | grep "created successfully"
+# Should show: "Channel #testing created successfully as channel number 1"
+```
+
+**Manual test**:
+```bash
+# Send to channel 0 (Public)
+meshcli -s /dev/ttyUSB1 chan 0 "Public message test"
+
+# Send to channel 1 (Testing)
+meshcli -s /dev/ttyUSB1 chan 1 "Testing channel message"
+
+# Verify
+meshcli -s /dev/ttyUSB1 get_channels
+meshcli -s /dev/ttyUSB1 chan 1
+meshcli -s /dev/ttyUSB1 recv
+```
+
+---
+
+## Connection Issues
+
+### Problem: "No response from meshcore node"
+
+**Causes**:
+1. Serial port not found
+2. Wrong baud rate
+3. Device not responding
+4. Multiple processes trying to use same port
+
+**Solution**:
+
+**Step 1**: Verify serial port
+```bash
+# On host
 ls -la /dev/ttyUSB*
+# Should show: /dev/ttyUSB0 and/or /dev/ttyUSB1
 
-# Test each device
-meshcli -s /dev/ttyUSB0 info
-meshcli -s /dev/ttyUSB1 info
-meshcli -s /dev/ttyUSB2 info
-# One should respond with node information
-
-# Add to dialout group if permission denied
-sudo usermod -a -G dialout $USER
-# Log out and log back in
-
-# Fix: use correct device in --companion-node or MESHCORE_PORT
+# In container
+docker-compose exec meshcore-alerter ls -la /dev/ttyUSB*
 ```
 
-## No Signal Detected
+**Step 2**: Check port configuration
+```yaml
+# docker-compose.yml should have:
+environment:
+  MESHCORE_PORT: "/dev/ttyUSB1"  # Adjust if different
+```
 
-**Problem**: "Power: 0" in audio test or no SAME/EAS messages
-
+**Step 3**: Verify no conflicts
 ```bash
-# Test receiving at your frequency
-rtl_fm -f 162550000 | sox -t raw -r 48000 -b 16 -e signed -c 1 - -n power
-# Output: Good >0.05, Weak 0.01-0.05, None 0.00
+# Check if any process is holding the port
+lsof /dev/ttyUSB1  # On host
 
-# If no power:
-# 1. Verify frequency: https://www.weather.gov/nwr/
-# 2. Check antenna connection
-# 3. Try different USB port
-# 4. Try higher gain
-rtl_fm -f 162550000 -g 29 | sox -t raw -r 48000 -b 16 -e signed -c 1 - -n power
-
-# Test all frequencies
-for freq in 162400000 162425000 162450000 162475000 162500000 162525000 162550000 162575000 162600000; do
-  echo "Testing $freq:"
-  timeout 1 rtl_fm -f $freq 2>/dev/null | sox -t raw -r 48000 -b 16 -e signed -c 1 - -n power
-done
+# Or reset the port
+sudo stty -F /dev/ttyUSB1 115200
 ```
 
-See [HARDWARE.md](HARDWARE.md) for detailed hardware troubleshooting.
+**Step 4**: Test connection manually
+```bash
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 infos
+# Should show device info
+```
+
+### Problem: "Connected to MeshCore but then disconnects"
+
+**Causes**:
+- Application crashes after connecting
+- Timeout on serial communication
+- MeshCore device resets
+
+**Solution**:
+```bash
+# Check full logs for errors
+docker-compose logs meshcore-alerter | grep -i "error\|failed\|panic"
+
+# Check if application process is still running
+docker-compose exec meshcore-alerter ps aux
+# Should see: /app/MeshCore-SAME-EAS-Alerter
+
+# If not running, check container logs for crash reason
+docker-compose logs --tail 100 meshcore-alerter
+```
+
+---
+
+## Duplicate Channels
+
+### Problem: Multiple channels with same name created
+
+**Why it happens**:
+- Application restarted while channels existed
+- Pre-check logic was insufficient
+- Race conditions during initialization
+
+**Detection**:
+```bash
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 get_channels | grep "testing"
+# If you see multiple lines with "testing", you have duplicates
+```
+
+**Fix**:
+1. **Identify which to keep** (usually the lower number):
+```bash
+# Channel 1 is typically the original, channel 2+ are duplicates
+```
+
+2. **Remove duplicates**:
+```bash
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 remove_channel 2
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 remove_channel 3
+# Repeat for any other duplicates
+```
+
+3. **Verify**:
+```bash
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 get_channels
+# Should only show one channel per name
+```
+
+4. **Restart application**:
+```bash
+docker-compose restart meshcore-alerter
+```
+
+**Prevention**:
+- The application now pre-checks for existing channels before creating
+- Duplicates should not be created with the latest version
+- If duplicates still appear, report as a bug with logs
+
+---
+
+## Performance Issues
+
+### Problem: High CPU usage or memory consumption
+
+**Solution**:
+
+**Check resource usage**:
+```bash
+docker stats meshcore-alerter
+# Monitor CPU % and memory usage
+```
+
+**Expected normal values**:
+- **CPU**: 0.1-0.5% (idle), 1-5% (processing alerts)
+- **Memory**: 50-100 MB
+- **If higher**: May indicate a memory leak or infinite loop
+
+**Troubleshoot**:
+1. Check logs for errors: `docker-compose logs meshcore-alerter`
+2. Restart container: `docker-compose restart meshcore-alerter`
+3. Check rtl_fm process: `docker-compose exec meshcore-alerter ps aux | grep rtl_fm`
+4. Monitor in real-time: `docker-compose logs -f meshcore-alerter`
+
+### Problem: Slow message delivery
+
+**Causes**:
+- High network latency
+- MeshCore device busy
+- Many messages queued
+
+**Solution**:
+1. Check message queue: `docker-compose logs meshcore-alerter | grep -i "queue\|waiting"`
+2. The 20-second rate limiting is intentional to prevent spam
+3. Messages are sent sequentially, not in parallel
+
+---
+
+## Getting Help
+
+If issues persist after troubleshooting:
+
+1. **Collect comprehensive logs**:
+```bash
+docker-compose logs meshcore-alerter > logs.txt
+docker-compose exec meshcore-alerter meshcli -s /dev/ttyUSB1 get_channels >> logs.txt
+```
+
+2. **Check for GitHub issues**: Search existing issues first
+
+3. **Report with**:
+   - Full error messages
+   - Container logs (redact sensitive info)
+   - `docker-compose logs` output
+   - Configuration (frequency, channels, port)
+   - Hardware details (RTL-SDR model, MeshCore device type)
+
+---
+
+## Common Quick Fixes
+
+| Symptom | Quick Fix |
+|---------|-----------|
+| Container won't start | `docker-compose down -v && docker-compose up --build` |
+| No RTL-SDR detected | Verify device connected: `rtl_test` on host |
+| No messages received | Wait 30 seconds after startup; check frequency |
+| Messages not in MeshCore | Manual test: `meshcli chan 1 "test"` in container |
+| Connection errors | Verify: `meshcli -s /dev/ttyUSB1 infos` |
+| Duplicate channels | `meshcli remove_channel <number>` for extras |
+| Rate limiting | Wait 20+ seconds between test messages |
+
 
 ## Alerts Not Posting to MeshCore
 
