@@ -4,6 +4,21 @@ Deploy using Docker (recommended) or native installation.
 
 ## Docker Quick Start (Recommended)
 
+**IMPORTANT: RTL-SDR frequency is set in the rtl_fm command, not in docker-compose.yml**
+
+**Terminal 1 - Start RTL-SDR audio stream with YOUR frequency:**
+```bash
+# Find your local frequency: https://www.weather.gov/nwr/
+# Common frequencies:
+#   162.400 MHz (East US)
+#   162.550 MHz (Nationwide - most common)
+#   162.600 MHz (Public Safety)
+
+rtl_fm -f 162550000 -s 48000 -r 48000
+# Replace 162550000 with your local frequency in Hz
+```
+
+**Terminal 2 - Start Docker container:**
 ```bash
 docker-compose up -d           # Start
 docker-compose logs -f         # View logs
@@ -16,7 +31,7 @@ Default configuration runs with `#weather` channel and auto-channel creation.
 
 - Docker 20.10+ and Docker Compose 1.29+
 - MeshCore node connected to USB (e.g., `/dev/ttyUSB1`)
-- RTL-SDR receiver (optional for audio input)
+- RTL-SDR receiver connected and working
 - Linux system
 
 ### Install Docker
@@ -37,6 +52,38 @@ sudo usermod -aG docker $USER
 
 Verify: `docker --version && docker-compose --version`
 
+## Changing Configuration
+
+### Frequency (RTL-SDR)
+Change the **rtl_fm** command frequency (outside container):
+```bash
+rtl_fm -f 162550000 -s 48000 -r 48000
+#      ↑ Replace this with your frequency in Hz
+```
+
+Find your frequency: https://www.weather.gov/nwr/
+
+### Channels, Ports, Logging (In Container)
+Edit `docker-compose.yml` command section:
+
+```yaml
+command:
+  - --port
+  - /dev/ttyUSB1              # MeshCore port
+  - --alert-channel
+  - "#weather"                # Alert channel name
+  - --test-channel
+  - "#testing"                # Test channel name
+  - --auto-create-channels    # Auto-create if missing
+  - --log-level
+  - info                       # debug, info, warn, error
+```
+
+Then restart:
+```bash
+docker-compose down && docker-compose up -d
+```
+
 ## Docker Deployment
 
 ### Standard (Debian-based, 200MB)
@@ -45,9 +92,7 @@ Verify: `docker --version && docker-compose --version`
 docker-compose up -d
 ```
 
-Uses Dockerfile (Debian Bookworm slim base).
-
-### Minimal (Alpine Linux, 30MB)
+Uses Dockerfile (Debian Trixie slim base).
 
 ```bash
 docker build -f Dockerfile.alpine -t meshcore-alerter .

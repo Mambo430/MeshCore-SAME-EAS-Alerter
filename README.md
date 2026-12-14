@@ -44,6 +44,14 @@ The **MeshCore SAME/EAS Alerter** is a high-performance Rust application that re
 
 ### Docker (Recommended - 2 minutes)
 
+**Terminal 1 - Start RTL-SDR with YOUR frequency:**
+```bash
+# Find your local frequency: https://www.weather.gov/nwr/
+rtl_fm -f 162550000 -s 48000 -r 48000
+# Replace 162550000 with your frequency (most common: 162550000 for nationwide)
+```
+
+**Terminal 2 - Start Docker:**
 ```bash
 cd /home/spiritual/MeshCore-SAME-EAS-Alerter
 docker-compose up -d
@@ -54,12 +62,28 @@ docker-compose logs -f
 - Alert channel: `#weather`
 - Testing channel: `#testing`
 - Auto-create channels enabled
-- RTL-SDR on `/dev/ttyUSB0`
 - MeshCore on `/dev/ttyUSB1`
 
-### Docker with Custom Configuration
+### How to Change Frequency
 
-Edit `docker-compose.yml` to customize:
+The RTL-SDR frequency is set in the **rtl_fm command** (not in docker-compose.yml):
+
+```bash
+# Change the -f value to your local frequency in Hz
+rtl_fm -f 162550000 -s 48000 -r 48000
+#      ↑ Replace this number
+
+# Common frequencies:
+# 162.400 MHz = 162400000 (East US)
+# 162.550 MHz = 162550000 (Nationwide - most common)
+# 162.600 MHz = 162600000 (Public Safety)
+```
+
+**Find your frequency:** https://www.weather.gov/nwr/ (enter your ZIP code)
+
+### Docker with Custom Configuration (Channels, Logging)
+
+Edit `docker-compose.yml` to customize channels and logging:
 
 ```yaml
 command: >

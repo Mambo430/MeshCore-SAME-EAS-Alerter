@@ -15,6 +15,21 @@ services:
     cap_add:
       - SYS_ADMIN
     
+    # IMPORTANT: RTL-SDR FREQUENCY
+    # The frequency is NOT set here - it's set in the rtl_fm command outside the container
+    # 
+    # HOW TO USE:
+    # Terminal 1: rtl_fm -f 162550000 -s 48000 -r 48000
+    # Terminal 2: docker-compose up -d
+    #
+    # CHANGE FREQUENCY: Modify the -f value in rtl_fm (replace 162550000 with your frequency)
+    # Find your frequency: https://www.weather.gov/nwr/
+    #
+    # Common frequencies (in Hz):
+    #   162.400 MHz = 162400000 (East US)
+    #   162.550 MHz = 162550000 (Nationwide - most common)
+    #   162.600 MHz = 162600000 (Public Safety)
+    
     # Configure for audio piping mode (RTL-SDR)
     # The application reads SAME/EAS audio from stdin
     # Pipe rtl_fm output: rtl_fm -f 162550000 -s 48000 -r 48000 | docker compose run -T meshcore-alerter

@@ -4,6 +4,14 @@ Get running in 5 minutes (Docker) or 10 minutes (native).
 
 ## 2-Minute Docker Setup (Recommended)
 
+**Terminal 1 - Start RTL-SDR audio stream:**
+```bash
+# IMPORTANT: Set YOUR local frequency (find at https://www.weather.gov/nwr/)
+rtl_fm -f 162550000 -s 48000 -r 48000
+# Replace 162550000 with your frequency (most common: 162550000)
+```
+
+**Terminal 2 - Start container:**
 ```bash
 cd /home/spiritual/MeshCore-SAME-EAS-Alerter
 docker-compose up -d
@@ -11,6 +19,8 @@ docker-compose logs -f
 ```
 
 Runs with defaults: `#weather` channel, `#testing` for tests, MeshCore on `/dev/ttyUSB1`.
+
+**To change frequency:** Just modify the `-f` value in the rtl_fm command above.
 
 ## Prerequisites
 
