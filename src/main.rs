@@ -163,6 +163,17 @@ impl MessageSender {
 
     /// Create a named channel and return its channel number
     async fn create_channel(&self, name: &str) -> Result<u32> {
+        // First, try to find the channel if it already exists
+        match self.get_channel_number(name).await {
+            Ok(num) => {
+                debug!("Channel #{} already exists as channel number {}", name, num);
+                return Ok(num);
+            }
+            Err(_) => {
+                // Channel doesn't exist, proceed to create it
+            }
+        }
+
         let mut cmd = Command::new("meshcli");
         self.conn_config.apply_to_command(&mut cmd);
 
@@ -177,17 +188,10 @@ impl MessageSender {
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
 
-        // Check for already exists error
-        if stderr.contains("already exists") || stdout.contains("already exists") {
-            debug!("Channel #{} already exists", name);
-            // Try to query the channel list to get the number
-            return self.get_channel_number(name).await;
-        }
-
-        // Try to extract channel number from output
+        // Try to extract channel number from output first
         // Format could be: "1: testing [cf80cd8aed482d5d1527d7dc72fceff8]"
         for line in stdout.lines().chain(stderr.lines()) {
-            if line.contains(name) {
+            if line.contains(name) && line.contains(':') {
                 // Try to extract number at the beginning
                 if let Some(colon_pos) = line.find(':') {
                     if let Ok(num) = line[..colon_pos].trim().parse::<u32>() {
@@ -198,6 +202,7 @@ impl MessageSender {
         }
 
         // If we couldn't parse the response, try to query the channel list
+        // This handles the case where a channel was created but we couldn't parse the response
         self.get_channel_number(name).await
     }
 
@@ -215,18 +220,29 @@ impl MessageSender {
 
         // Parse response format: "0: Public [8b3387e9c5cdea6ac9e5edbaa115cd72]"
         //                        "1: testing [cf80cd8aed482d5d1527d7dc72fceff8]"
+        let mut found_channels = Vec::new();
         for line in stdout.lines() {
             if line.contains(name) {
                 // Try to extract number at the beginning
                 if let Some(colon_pos) = line.find(':') {
                     if let Ok(num) = line[..colon_pos].trim().parse::<u32>() {
-                        return Ok(num);
+                        found_channels.push((num, line.to_string()));
                     }
                 }
             }
         }
 
-        Err(anyhow!("Channel #{} not found after creation", name))
+        if found_channels.is_empty() {
+            return Err(anyhow!("Channel #{} not found", name));
+        }
+
+        if found_channels.len() > 1 {
+            warn!("Found {} channels with name #{}: {:?}", found_channels.len(), name, 
+                  found_channels.iter().map(|(n, _)| n).collect::<Vec<_>>());
+            warn!("Using channel number {}", found_channels[0].0);
+        }
+
+        Ok(found_channels[0].0)
     }
 
     /// Send a message to the specified channel with automatic retry and rate limiting
@@ -278,17 +294,28 @@ impl MessageSender {
         let mut cmd = Command::new("meshcli");
         self.conn_config.apply_to_command(&mut cmd);
 
-        // Always send using channel number
+        // Send message to channel using the chan command
         cmd.arg("chan").arg(channel_num.to_string()).arg(message);
 
+        debug!("Sending message to channel {} via meshcli: {}", channel_num, message);
+        
         let output = cmd.output()
             .context("Failed to execute meshcli")?;
 
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+
         if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
+            debug!("meshcli stdout: {}", stdout);
+            debug!("meshcli stderr: {}", stderr);
             return Err(anyhow!("meshcli failed: {}", stderr));
         }
 
+        // Give the MeshCore device a moment to process the command
+        // This ensures the message is fully queued before we return
+        sleep(Duration::from_millis(500)).await;
+
+        debug!("meshcli response: {}", stdout);
         Ok(())
     }
 }
