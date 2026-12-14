@@ -1,0 +1,80 @@
+services:
+  meshcore-alerter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: meshcore-alerter
+    
+    # Device mapping for MeshCore Companion node
+    # The alerter communicates with MeshCore via this serial port
+    devices:
+      - /dev/ttyUSB1:/dev/ttyUSB1
+    
+    # Allow container to access USB/serial devices
+    privileged: false
+    cap_add:
+      - SYS_ADMIN
+    
+    # Configure for audio piping mode (RTL-SDR)
+    # The application reads SAME/EAS audio from stdin
+    # Pipe rtl_fm output: rtl_fm -f 162550000 -s 48000 -r 48000 | docker compose run -T meshcore-alerter
+    # 
+    # NOTE: This docker-compose.yml is for development/testing.
+    # For production with RTL-SDR, use the shell script:
+    #   ./meshcore-same-eas-alerter.sh
+    # 
+    # Or run with docker compose exec:
+    #   rtl_fm -f 162550000 -s 48000 -r 48000 | docker compose exec -T meshcore-alerter -c "cat | /app/MeshCore-SAME-EAS-Alerter --port /dev/ttyUSB1"
+    
+    # Restart policy (only applies when running in background with 'docker compose up -d')
+    # For audio piping, use 'docker compose run -T' which doesn't restart
+    restart: unless-stopped
+    
+    # Stdin open for receiving audio stream
+    stdin_open: true
+    tty: false
+    
+    # Application entry point
+    entrypoint: /app/MeshCore-SAME-EAS-Alerter
+    
+    # Command-line arguments
+    # Adjust these for your setup:
+    # - Change #weather to your preferred alert channel
+    # - Change #testing to your test channel
+    # - Change /dev/ttyUSB1 if MeshCore is on different port
+    # - Change info to debug/trace for more verbose logging
+    command:
+      - --port
+      - /dev/ttyUSB1
+      - --alert-channel
+      - "#weather"
+      - --test-channel
+      - "#testing"
+      - --auto-create-channels
+      - --log-level
+      - info
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'      # Maximum 50% of one CPU core
+          memory: 128M     # Maximum 128MB memory
+        reservations:
+          cpus: '0.25'     # Requested minimum
+          memory: 64M
+    
+    # Environment variables
+    environment:
+      RUST_LOG: info
+    
+    # Security options
+    security_opt:
+      - no-new-privileges:true

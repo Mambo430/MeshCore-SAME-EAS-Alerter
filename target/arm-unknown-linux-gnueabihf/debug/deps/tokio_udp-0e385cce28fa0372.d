@@ -1,0 +1,11 @@
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/arm-unknown-linux-gnueabihf/debug/deps/tokio_udp-0e385cce28fa0372.d: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/frame.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/recv_dgram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/send_dgram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/socket.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/arm-unknown-linux-gnueabihf/debug/deps/libtokio_udp-0e385cce28fa0372.rlib: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/frame.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/recv_dgram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/send_dgram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/socket.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/arm-unknown-linux-gnueabihf/debug/deps/libtokio_udp-0e385cce28fa0372.rmeta: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/frame.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/recv_dgram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/send_dgram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/socket.rs
+
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/lib.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/frame.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/recv_dgram.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/send_dgram.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-udp-0.1.6/src/socket.rs:

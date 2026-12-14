@@ -1,0 +1,47 @@
+# Multi-stage build for MeshCore SAME/EAS Alerter (Alpine Linux - Minimal)
+# This version is much smaller (~30MB) but still fully functional
+#
+# Usage:
+#   docker build -f Dockerfile.alpine -t meshcore-alerter:alpine .
+#   docker run -d --device /dev/ttyUSB1:/dev/ttyUSB1 meshcore-alerter:alpine
+
+# Stage 1: Builder
+FROM rust:latest AS builder
+
+WORKDIR /app
+
+# Copy project files
+COPY Cargo.toml Cargo.lock ./
+COPY src/ ./src/
+
+# Build release binary
+RUN cargo build --release
+
+# Stage 2: Runtime (Alpine Linux - Minimal)
+FROM alpine:latest
+
+# Install minimal runtime dependencies
+RUN apk add --no-cache \
+    ca-certificates \
+    libgcc \
+    && adduser -D -u 1000 meshcore
+
+WORKDIR /app
+
+# Copy binary from builder
+COPY --from=builder /app/target/release/MeshCore_SAME_EAS_Alerter /app/
+
+# Fix permissions
+RUN chown -R meshcore:meshcore /app
+
+# Use the non-root user
+USER meshcore
+
+# Default command
+ENTRYPOINT ["/app/MeshCore_SAME_EAS_Alerter"]
+CMD ["--help"]
+
+# Labels for metadata
+LABEL maintainer="MeshCore SAME/EAS Alerter Team"
+LABEL description="MeshCore SAME/EAS Alert Receiver - Containerized (Alpine)"
+LABEL version="2.0"

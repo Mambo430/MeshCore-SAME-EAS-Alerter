@@ -1,0 +1,9 @@
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/debug/deps/slice_ring_buffer-7d95aa4ce44d7aaa.d: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/macros.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/mod.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/buffer.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/linux.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/debug/deps/libslice_ring_buffer-7d95aa4ce44d7aaa.rmeta: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/macros.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/mod.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/buffer.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/linux.rs
+
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/lib.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/macros.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/mod.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/buffer.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slice-ring-buffer-0.3.4/src/mirrored/linux.rs:

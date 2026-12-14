@@ -1,0 +1,10 @@
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/arm-unknown-linux-gnueabihf/debug/deps/crossbeam_queue-0ed3c9b05c96cbde.d: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/array_queue.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/err.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/seg_queue.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/arm-unknown-linux-gnueabihf/debug/deps/libcrossbeam_queue-0ed3c9b05c96cbde.rlib: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/array_queue.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/err.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/seg_queue.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/arm-unknown-linux-gnueabihf/debug/deps/libcrossbeam_queue-0ed3c9b05c96cbde.rmeta: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/array_queue.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/err.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/seg_queue.rs
+
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/lib.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/array_queue.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/err.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/seg_queue.rs:

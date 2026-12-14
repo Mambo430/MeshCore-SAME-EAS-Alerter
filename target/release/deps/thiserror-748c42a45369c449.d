@@ -1,0 +1,14 @@
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/deps/thiserror-748c42a45369c449.d: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/aserror.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/display.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/var.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/private.rs /home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/build/thiserror-46bc52699151122a/out/private.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/deps/libthiserror-748c42a45369c449.rlib: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/aserror.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/display.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/var.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/private.rs /home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/build/thiserror-46bc52699151122a/out/private.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/deps/libthiserror-748c42a45369c449.rmeta: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/aserror.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/display.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/var.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/private.rs /home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/build/thiserror-46bc52699151122a/out/private.rs
+
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/lib.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/aserror.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/display.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/var.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.17/src/private.rs:
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/build/thiserror-46bc52699151122a/out/private.rs:
+
+# env-dep:OUT_DIR=/home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/build/thiserror-46bc52699151122a/out

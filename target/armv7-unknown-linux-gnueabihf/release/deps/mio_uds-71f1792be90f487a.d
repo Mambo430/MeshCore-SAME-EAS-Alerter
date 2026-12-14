@@ -1,0 +1,11 @@
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/armv7-unknown-linux-gnueabihf/release/deps/mio_uds-71f1792be90f487a.d: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/datagram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/listener.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/socket.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/stream.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/armv7-unknown-linux-gnueabihf/release/deps/libmio_uds-71f1792be90f487a.rlib: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/datagram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/listener.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/socket.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/stream.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/armv7-unknown-linux-gnueabihf/release/deps/libmio_uds-71f1792be90f487a.rmeta: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/datagram.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/listener.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/socket.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/stream.rs
+
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/lib.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/datagram.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/listener.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/socket.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mio-uds-0.6.8/src/stream.rs:

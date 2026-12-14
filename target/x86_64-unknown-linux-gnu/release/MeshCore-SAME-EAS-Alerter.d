@@ -1,0 +1,1 @@
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/x86_64-unknown-linux-gnu/release/MeshCore-SAME-EAS-Alerter: /home/spiritual/MeshCore-SAME-EAS-Alerter/src/main.rs /home/spiritual/MeshCore-SAME-EAS-Alerter/src/main.rs.backup /home/spiritual/MeshCore-SAME-EAS-Alerter/src/sameCodes.csv

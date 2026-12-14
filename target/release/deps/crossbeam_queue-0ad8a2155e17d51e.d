@@ -1,0 +1,10 @@
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/deps/crossbeam_queue-0ad8a2155e17d51e.d: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/array_queue.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/err.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/seg_queue.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/deps/libcrossbeam_queue-0ad8a2155e17d51e.rlib: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/array_queue.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/err.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/seg_queue.rs
+
+/home/spiritual/MeshCore-SAME-EAS-Alerter/target/release/deps/libcrossbeam_queue-0ad8a2155e17d51e.rmeta: /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/lib.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/array_queue.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/err.rs /home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/seg_queue.rs
+
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/lib.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/array_queue.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/err.rs:
+/home/spiritual/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crossbeam-queue-0.2.3/src/seg_queue.rs:
