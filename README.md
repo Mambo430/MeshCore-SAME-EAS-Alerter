@@ -42,62 +42,59 @@ The **MeshCore SAME/EAS Alerter** is a high-performance Rust application that re
 
 ## 🚀 Quick Start
 
-### Docker (Recommended - 2 minutes)
+### Docker (Recommended - 2 Minutes)
 
-**Terminal 1 - Start RTL-SDR with YOUR frequency:**
+**One command to start everything:**
+
 ```bash
-# Find your local frequency: https://www.weather.gov/nwr/
-rtl_fm -f 162550000 -s 48000 -r 48000
-# Replace 162550000 with your frequency (most common: 162550000 for nationwide)
+docker-compose up
 ```
 
-**Terminal 2 - Start Docker:**
-```bash
-cd /home/spiritual/MeshCore-SAME-EAS-Alerter
-docker-compose up -d
-docker-compose logs -f
-```
+That's it! The alerter will:
+- ✅ Automatically start the RTL-SDR tuner
+- ✅ Connect to your MeshCore node
+- ✅ Listen for SAME/EAS alerts
+- ✅ Relay alerts to `#weather` and `#testing` channels
 
-**That's it!** The container will start automatically with:
-- Alert channel: `#weather`
-- Testing channel: `#testing`
-- Auto-create channels enabled
-- MeshCore on `/dev/ttyUSB1`
+**Setup first (one-time):**
 
-### How to Change Frequency
+1. Find your frequency: https://www.weather.gov/nwr/ (enter ZIP code)
+2. Edit `docker-compose.yml` and set your frequency:
+   ```yaml
+   environment:
+     RTL_FREQUENCY: "162550000"  # ← Your frequency in Hz
+   ```
+3. Build the image: `docker-compose build`
 
-The RTL-SDR frequency is set in the **rtl_fm command** (not in docker-compose.yml):
+### How It Works
 
-```bash
-# Change the -f value to your local frequency in Hz
-rtl_fm -f 162550000 -s 48000 -r 48000
-#      ↑ Replace this number
+The Docker container runs **everything automatically inside a single container**:
+- RTL-SDR tuner (`rtl_fm`)
+- SAME/EAS alert processor
+- MeshCore network connection
 
-# Common frequencies:
-# 162.400 MHz = 162400000 (East US)
-# 162.550 MHz = 162550000 (Nationwide - most common)
-# 162.600 MHz = 162600000 (Public Safety)
+Just set your frequency in `docker-compose.yml` and run `docker-compose up`.
+
+### Configuration
+
+All settings are in the `environment:` section of `docker-compose.yml`:
+
+```yaml
+environment:
+  RTL_FREQUENCY: "162550000"      # Your frequency in Hz
+  MESHCORE_PORT: "/dev/ttyUSB1"   # Serial port
+  ALERT_CHANNEL: "#weather"       # Alert channel
+  TEST_CHANNEL: "#testing"        # Test channel
+  LOG_LEVEL: "info"               # debug, info, warn, error
+  AUTO_CREATE: "true"             # Auto-create channels
 ```
 
 **Find your frequency:** https://www.weather.gov/nwr/ (enter your ZIP code)
 
-### Docker with Custom Configuration (Channels, Logging)
-
-Edit `docker-compose.yml` to customize channels and logging:
-
-```yaml
-command: >
-  --companion-node /dev/ttyUSB1
-  --alert-channel #weather
-  --test-channel #testing
-  --locations 006001,006003
-  --log-level info
-```
-
-Then restart:
-```bash
-docker-compose down && docker-compose up -d
-```
+**Common frequencies:**
+- 162.400 MHz = `162400000` (East US)
+- **162.550 MHz** = `162550000` (Nationwide - most common)
+- 162.600 MHz = `162600000` (Public Safety)
 
 ### Native Installation
 

@@ -1,0 +1,11 @@
+.git
+.gitignore
+target
+Dockerfile.alpine
+*.md
+.DS_Store
+*.swp
+*.swo
+*~
+.vscode
+.idea

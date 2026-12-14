@@ -5,69 +5,50 @@ services:
       dockerfile: Dockerfile
     container_name: meshcore-alerter
     
-    # Device mapping for MeshCore Companion node
-    # The alerter communicates with MeshCore via this serial port
+    # Device mappings for RTL-SDR and MeshCore
     devices:
-      - /dev/ttyUSB1:/dev/ttyUSB1
+      - /dev/bus/usb:/dev/bus/usb  # RTL-SDR USB access
+      - /dev/ttyUSB1:/dev/ttyUSB1  # MeshCore Companion node serial port
     
-    # Allow container to access USB/serial devices
+    # Allow container to access USB devices
     privileged: false
     cap_add:
       - SYS_ADMIN
     
-    # IMPORTANT: RTL-SDR FREQUENCY
-    # The frequency is NOT set here - it's set in the rtl_fm command outside the container
-    # 
-    # HOW TO USE:
-    # Terminal 1: rtl_fm -f 162550000 -s 48000 -r 48000
-    # Terminal 2: docker-compose up -d
-    #
-    # CHANGE FREQUENCY: Modify the -f value in rtl_fm (replace 162550000 with your frequency)
-    # Find your frequency: https://www.weather.gov/nwr/
-    #
-    # Common frequencies (in Hz):
-    #   162.400 MHz = 162400000 (East US)
-    #   162.550 MHz = 162550000 (Nationwide - most common)
-    #   162.600 MHz = 162600000 (Public Safety)
-    
-    # Configure for audio piping mode (RTL-SDR)
-    # The application reads SAME/EAS audio from stdin
-    # Pipe rtl_fm output: rtl_fm -f 162550000 -s 48000 -r 48000 | docker compose run -T meshcore-alerter
-    # 
-    # NOTE: This docker-compose.yml is for development/testing.
-    # For production with RTL-SDR, use the shell script:
-    #   ./meshcore-same-eas-alerter.sh
-    # 
-    # Or run with docker compose exec:
-    #   rtl_fm -f 162550000 -s 48000 -r 48000 | docker compose exec -T meshcore-alerter -c "cat | /app/MeshCore-SAME-EAS-Alerter --port /dev/ttyUSB1"
-    
-    # Restart policy (only applies when running in background with 'docker compose up -d')
-    # For audio piping, use 'docker compose run -T' which doesn't restart
+    # Restart policy
     restart: unless-stopped
     
-    # Stdin open for receiving audio stream
-    stdin_open: true
-    tty: false
-    
-    # Application entry point
-    entrypoint: /app/MeshCore-SAME-EAS-Alerter
-    
-    # Command-line arguments
-    # Adjust these for your setup:
-    # - Change #weather to your preferred alert channel
-    # - Change #testing to your test channel
-    # - Change /dev/ttyUSB1 if MeshCore is on different port
-    # - Change info to debug/trace for more verbose logging
-    command:
-      - --port
-      - /dev/ttyUSB1
-      - --alert-channel
-      - "#weather"
-      - --test-channel
-      - "#testing"
-      - --auto-create-channels
-      - --log-level
-      - info
+    # Environment variables - CUSTOMIZE THESE FOR YOUR SETUP
+    environment:
+      # RTL-SDR Configuration
+      # Frequency in Hz (multiply MHz by 1,000,000)
+      # Find your frequency: https://www.weather.gov/nwr/
+      # Examples:
+      #   162.400 MHz = 162400000 (East US)
+      #   162.550 MHz = 162550000 (Nationwide - most common) ⭐
+      #   162.600 MHz = 162600000 (Public Safety)
+      RTL_FREQUENCY: "162550000"
+      
+      # RTL-SDR sample rate (usually 48000)
+      RTL_SAMPLE_RATE: "48000"
+      
+      # MeshCore Configuration
+      # Serial port where MeshCore Companion is connected
+      MESHCORE_PORT: "/dev/ttyUSB1"
+      
+      # Alert and test channels
+      # Use hashtag format: #channel-name
+      ALERT_CHANNEL: "#weather"
+      TEST_CHANNEL: "#testing"
+      
+      # Logging level: debug, info, warn, error
+      LOG_LEVEL: "info"
+      
+      # Auto-create channels if they don't exist
+      AUTO_CREATE: "true"
+      
+      # Rust logging
+      RUST_LOG: "info"
     
     # Logging configuration
     logging:
@@ -86,10 +67,7 @@ services:
           cpus: '0.25'     # Requested minimum
           memory: 64M
     
-    # Environment variables
-    environment:
-      RUST_LOG: info
-    
     # Security options
     security_opt:
       - no-new-privileges:true
+

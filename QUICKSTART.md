@@ -1,125 +1,149 @@
-# Quick Start
+# Quick Start Guide
 
-Get running in 5 minutes (Docker) or 10 minutes (native).
-
-## 2-Minute Docker Setup (Recommended)
-
-**Terminal 1 - Start RTL-SDR audio stream:**
-```bash
-# IMPORTANT: Set YOUR local frequency (find at https://www.weather.gov/nwr/)
-rtl_fm -f 162550000 -s 48000 -r 48000
-# Replace 162550000 with your frequency (most common: 162550000)
-```
-
-**Terminal 2 - Start container:**
-```bash
-cd /home/spiritual/MeshCore-SAME-EAS-Alerter
-docker-compose up -d
-docker-compose logs -f
-```
-
-Runs with defaults: `#weather` channel, `#testing` for tests, MeshCore on `/dev/ttyUSB1`.
-
-**To change frequency:** Just modify the `-f` value in the rtl_fm command above.
+Get your MeshCore SAME/EAS Alerter running in **2 minutes** with one command.
 
 ## Prerequisites
 
-- **RTL-SDR dongle** (~$30) with VHF antenna
-- **MeshCore Companion node** on USB (e.g., `/dev/ttyUSB1`)
-- **Linux system** (Ubuntu, Debian, Raspberry Pi, etc.)
+- Docker & Docker Compose installed
+- RTL-SDR dongle connected to your computer
+- MeshCore Companion node connected to `/dev/ttyUSB1`
+- Internet connection (for initial Docker image build)
 
-## Setup Comparison
+## Find Your Frequency (1 Minute)
 
-| Method | Time | Complexity | Best For |
-|--------|------|-----------|----------|
-| **Docker** | 2 min | Simple | Most users, production |
-| **Native** | 5-10 min | Medium | Development, testing |
+Before starting, find your local NWS weather alert frequency:
 
-## Docker
+1. Visit: **https://www.weather.gov/nwr/**
+2. Enter your ZIP code
+3. Note the **primary frequency** (usually 162.550 MHz)
+4. Convert to Hz (multiply by 1,000,000):
+   - **162.550 MHz** → `162550000` Hz (most common nationwide)
+   - 162.400 MHz → `162400000` Hz (East US)
+   - 162.600 MHz → `162600000` Hz (Public Safety)
 
-```bash
-docker-compose up -d           # Start
-docker-compose logs -f         # View logs
-docker-compose down            # Stop
-```
+## Setup (One-Time)
 
-## Native
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/Mambo430/MeshCore-SAME-EAS-Alerter.git
+   cd MeshCore-SAME-EAS-Alerter
+   ```
 
-```bash
-# Install dependencies
-sudo apt-get install rtl-sdr python3-pip
-pip3 install meshcore-cli
+2. **Edit `docker-compose.yml`** to set your frequency:
+   
+   Open `docker-compose.yml` and change the frequency value in the `environment:` section:
+   
+   ```yaml
+   environment:
+     RTL_FREQUENCY: "162550000"  # ← Change this to your frequency in Hz
+   ```
 
-# Build
-cargo build --release
+3. **Build the Docker image:**
+   ```bash
+   docker-compose build
+   ```
 
-# Terminal 1: Start RTL-SDR audio stream
-rtl_fm -f 162550000 -s 48000 -r 48000
-
-# Terminal 2: Run alerter
-./target/release/MeshCore-SAME-EAS-Alerter \
-  --companion-node /dev/ttyUSB1 \
-  --alert-channel "#weather" \
-  --auto-create-channels
-```
-
-## Verify It Works
-
-```bash
-# Check hardware
-lsusb | grep -i realtek              # RTL-SDR detected?
-rtl_test -t                          # RTL-SDR working?
-ls -la /dev/ttyUSB*                  # Ports visible?
-meshcli -s /dev/ttyUSB1 info        # MeshCore responding?
-
-# Check application
-docker-compose logs | grep -i connected  # Docker running?
-meshcli -s /dev/ttyUSB1 channels     # Channels created?
-```
-
-## Configuration
-
-**Docker:** Edit `command:` in docker-compose.yml, then `docker-compose down && docker-compose up -d`
-
-**Native:** Use CLI flags or environment variables
+## Run (One Command!)
 
 ```bash
-# CLI flags
-./target/release/MeshCore-SAME-EAS-Alerter \
-  --companion-node /dev/ttyUSB1 \
-  --alert-channel "#weather" \
-  --test-channel "#testing" \
-  --auto-create-channels \
-  --log-level info
-
-# Environment variables
-export MESHCORE_PORT=/dev/ttyUSB1
-export ALERT_CHANNEL="#weather"
-bash ./meshcore-same-eas-alerter.sh
+docker-compose up
 ```
 
-## Find Your Local Frequency
+**That's it!** The container will:
+- ✅ Automatically start the RTL-SDR tuner
+- ✅ Connect to your MeshCore node
+- ✅ Listen for SAME/EAS alerts on your frequency
+- ✅ Relay alerts to `#weather` and `#testing` channels
 
-Visit https://www.weather.gov/nwr/ and enter your ZIP code. Most common: **162.550 MHz** (WX7).
+You'll see output like:
+```
+╔════════════════════════════════════════════════════════════╗
+║     MeshCore SAME/EAS Alerter - Starting Up              ║
+╚════════════════════════════════════════════════════════════╝
 
-Common frequencies:
-- WX1: 162.400 MHz
-- WX5: 162.500 MHz
-- **WX7: 162.550 MHz** (nationwide)
-- WX9: 162.600 MHz
+RTL-SDR Configuration:
+  Frequency: 162.550 MHz (162550000 Hz)
+  Sample Rate: 48000 Hz
 
-## Common Issues
+MeshCore Configuration:
+  Port: /dev/ttyUSB1
+  Alert Channel: #weather
+  Test Channel: #testing
+  
+✓ RTL-SDR device detected
+Listening for SAME/EAS alerts...
+```
 
-| Issue | Solution |
-|-------|----------|
-| Permission denied on `/dev/ttyUSB1` | `sudo chmod 666 /dev/ttyUSB1` |
-| Cannot connect to MeshCore | Verify: `meshcli -s /dev/ttyUSB1 info` |
-| RTL-SDR not detected | Check `lsusb` and install drivers: `sudo apt-get install rtl-sdr` |
-| Channels not created | Add `--auto-create-channels` flag |
+## Stop
 
-## Next Steps
+Press **Ctrl+C** to stop the container.
 
-- **Full Configuration** → [CONFIGURATION.md](CONFIGURATION.md)
-- **Troubleshooting** → [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
-- **Hardware Setup** → [HARDWARE.md](HARDWARE.md)
-- **Testing** → [TESTING.md](TESTING.md)
+## Common Frequencies
+
+| Region | Frequency | Hz Value | 
+|--------|-----------|----------|
+| East US | 162.400 MHz | 162400000 |
+| Upper Midwest | 162.425 MHz | 162425000 |
+| Great Lakes | 162.450 MHz | 162450000 |
+| Midwest | 162.475 MHz | 162475000 |
+| West Coast | 162.500 MHz | 162500000 |
+| Hawaii/Alaska | 162.525 MHz | 162525000 |
+| **Nationwide** ⭐ | **162.550 MHz** | **162550000** |
+| Secondary | 162.575 MHz | 162575000 |
+| Public Safety | 162.600 MHz | 162600000 |
+
+## Change Your Settings
+
+Edit the `environment:` section in `docker-compose.yml`:
+
+```yaml
+environment:
+  RTL_FREQUENCY: "162550000"      # Your frequency in Hz
+  RTL_SAMPLE_RATE: "48000"        # Usually 48000
+  MESHCORE_PORT: "/dev/ttyUSB1"   # Serial port
+  ALERT_CHANNEL: "#weather"       # Alert channel
+  TEST_CHANNEL: "#testing"        # Test channel
+  LOG_LEVEL: "info"               # debug, info, warn, error
+  AUTO_CREATE: "true"             # Auto-create channels
+```
+
+Then restart:
+```bash
+docker-compose down
+docker-compose up
+```
+
+## Troubleshooting
+
+**No alerts coming through?**
+- ✓ Verify frequency at https://www.weather.gov/nwr/
+- ✓ Check channel names use `#` format: `#weather` not `weather`
+- ✓ Make sure RTL-SDR is connected (you'll see a warning if not)
+
+**Can't find RTL-SDR?**
+- Run `rtl_test -t` to verify RTL-SDR is working
+- Check it appears in `lsusb | grep -i realtek`
+- Make sure USB permissions are correct
+
+**MeshCore connection issues?**
+- Test MeshCore: `meshcli -s /dev/ttyUSB1 info`
+- Verify serial port is correct (default `/dev/ttyUSB1`)
+- Check port permissions: `ls -la /dev/ttyUSB1`
+
+**Still stuck?** See **TROUBLESHOOTING.md** for more help.
+
+## Advanced Configuration
+
+For all available options and advanced setup, see **CONFIGURATION.md**.
+
+For Docker-specific deployment options, see **DOCKER.md**.
+
+## Need Help?
+
+- **Quick reference:** See this file
+- **All configuration options:** [CONFIGURATION.md](CONFIGURATION.md)
+- **Docker deployment guide:** [DOCKER.md](DOCKER.md)
+- **Hardware setup guide:** [HARDWARE.md](HARDWARE.md)
+- **Testing & verification:** [TESTING.md](TESTING.md)
+- **Troubleshooting:** [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
+- **Main documentation:** [README.md](README.md)
