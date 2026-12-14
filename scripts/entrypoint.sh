@@ -56,19 +56,36 @@ fi
 
 # Check if rtl-sdr devices are available
 echo -e "${BLUE}Checking RTL-SDR devices...${NC}"
+
+# Try multiple detection methods
+DEVICE_FOUND=0
+
+# Method 1: Try rtl_test (most reliable if device is accessible)
 if rtl_test -t > /dev/null 2>&1; then
-    echo -e "${GREEN}✓ RTL-SDR device detected${NC}"
+    echo -e "${GREEN}✓ RTL-SDR device detected via rtl_test${NC}"
+    DEVICE_FOUND=1
 else
-    echo -e "${YELLOW}WARNING: No RTL-SDR device detected${NC}"
-    echo -e "${YELLOW}Check that your RTL-SDR is connected and mapped to the container.${NC}"
-    echo
+    # Method 2: Check lsusb for RTL2838 (Realtek RTL-SDR device)
+    if lsusb 2>/dev/null | grep -q "0bda:2838"; then
+        echo -e "${GREEN}✓ RTL-SDR device found in USB bus${NC}"
+        echo -e "${YELLOW}  Note: Device detected but may need driver initialization${NC}"
+        DEVICE_FOUND=1
+    else
+        echo -e "${YELLOW}WARNING: No RTL-SDR device detected${NC}"
+        echo -e "${YELLOW}Possible causes:${NC}"
+        echo -e "${YELLOW}  1. RTL-SDR is not connected${NC}"
+        echo -e "${YELLOW}  2. Device mapping in docker-compose.yml is incorrect${NC}"
+        echo -e "${YELLOW}  3. Host system lacks USB access permissions${NC}"
+        echo
+    fi
 fi
 
 echo -e "${BLUE}Starting RTL-SDR tuner (rtl_fm)...${NC}"
 # Start rtl_fm in the background, piping to the alerter application
 # rtl_fm output: raw audio stream
 # The alerter reads this via stdin
-rtl_fm -f "$RTL_FREQUENCY" -s "$RTL_SAMPLE_RATE" -r "$RTL_SAMPLE_RATE" 2>/dev/null | \
+# Redirect stderr to stdout so we can see any errors
+rtl_fm -f "$RTL_FREQUENCY" -s "$RTL_SAMPLE_RATE" -r "$RTL_SAMPLE_RATE" 2>&1 | \
     /app/MeshCore-SAME-EAS-Alerter \
         --port "$MESHCORE_PORT" \
         --alert-channel "$ALERT_CHANNEL" \

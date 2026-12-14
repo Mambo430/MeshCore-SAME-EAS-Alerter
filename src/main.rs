@@ -7,7 +7,7 @@ use clap::Parser;
 use sameold::{Message, SameReceiverBuilder, SignificanceLevel};
 use serde::Deserialize;
 use simple_logger::SimpleLogger;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap};
 use std::io::{self};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -118,7 +118,8 @@ struct MessageSender {
     last_message_time: Option<Instant>,
     conn_config: ConnectionConfig,
     auto_create_channels: bool,
-    created_channels: Arc<Mutex<HashSet<String>>>,
+    // Map channel names to their numeric IDs
+    channel_map: Arc<Mutex<HashMap<String, u32>>>,
 }
 
 impl MessageSender {
@@ -127,66 +128,105 @@ impl MessageSender {
             last_message_time: None,
             conn_config,
             auto_create_channels,
-            created_channels: Arc::new(Mutex::new(HashSet::new())),
+            channel_map: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
     /// Ensure a named channel exists, creating it if necessary and auto_create_channels is enabled
-    async fn ensure_channel_exists(&self, name: &str) -> Result<()> {
-        // Check if we already attempted to create this channel
+    async fn ensure_channel_exists(&self, name: &str) -> Result<u32> {
+        // Check if we already have this channel mapped
         {
-            let created = self.created_channels.lock().unwrap();
-            if created.contains(name) {
-                return Ok(());
+            let channel_map = self.channel_map.lock().unwrap();
+            if let Some(&channel_num) = channel_map.get(name) {
+                return Ok(channel_num);
             }
         }
 
         if !self.auto_create_channels {
             info!("Channel #{} will be used (auto-create disabled, assuming it exists)", name);
-            return Ok(());
+            // If auto-create is disabled, we can't determine the channel number, return error
+            return Err(anyhow!("Channel #{} not found and auto-create is disabled", name));
         }
 
-        // Try to create the channel
-        self.create_channel(name).await?;
+        // Try to create the channel and get its number
+        let channel_num = self.create_channel(name).await?;
 
-        // Record that we created this channel
+        // Record the mapping
         {
-            let mut created = self.created_channels.lock().unwrap();
-            created.insert(name.to_string());
+            let mut channel_map = self.channel_map.lock().unwrap();
+            channel_map.insert(name.to_string(), channel_num);
         }
 
-        info!("Channel #{} created successfully", name);
-        Ok(())
+        info!("Channel #{} created successfully as channel number {}", name, channel_num);
+        Ok(channel_num)
     }
 
-    /// Create a named channel
-    async fn create_channel(&self, name: &str) -> Result<()> {
+    /// Create a named channel and return its channel number
+    async fn create_channel(&self, name: &str) -> Result<u32> {
         let mut cmd = Command::new("meshcli");
         self.conn_config.apply_to_command(&mut cmd);
 
-        // meshcli has various ways to create channels depending on version
-        // Try the most common approaches
-        cmd.arg("channel").arg("create").arg(name);
+        // Use add_channel command which is the standard way to create channels
+        cmd.arg("add_channel").arg(name);
 
         let output = cmd.output()
             .context("Failed to execute meshcli for channel creation")?;
 
-        // Some versions might succeed even with non-zero exit codes, so check output
-        let stderr = String::from_utf8_lossy(&output.stderr);
+        // Parse the response to get the channel number
+        // The response format is typically: "<number>: <name> [<key>]"
         let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
 
-        // Check if it already exists (this is OK)
+        // Check for already exists error
         if stderr.contains("already exists") || stdout.contains("already exists") {
             debug!("Channel #{} already exists", name);
-            return Ok(());
+            // Try to query the channel list to get the number
+            return self.get_channel_number(name).await;
         }
 
-        if !output.status.success() && !stdout.is_empty() && !stderr.is_empty() {
-            warn!("Channel creation output - stdout: {}, stderr: {}", stdout, stderr);
-            // Don't fail completely, the channel might have been created anyway
+        // Try to extract channel number from output
+        // Format could be: "1: testing [cf80cd8aed482d5d1527d7dc72fceff8]"
+        for line in stdout.lines().chain(stderr.lines()) {
+            if line.contains(name) {
+                // Try to extract number at the beginning
+                if let Some(colon_pos) = line.find(':') {
+                    if let Ok(num) = line[..colon_pos].trim().parse::<u32>() {
+                        return Ok(num);
+                    }
+                }
+            }
         }
 
-        Ok(())
+        // If we couldn't parse the response, try to query the channel list
+        self.get_channel_number(name).await
+    }
+
+    /// Query the device to get a channel number by name
+    async fn get_channel_number(&self, name: &str) -> Result<u32> {
+        let mut cmd = Command::new("meshcli");
+        self.conn_config.apply_to_command(&mut cmd);
+
+        cmd.arg("get_channels");
+
+        let output = cmd.output()
+            .context("Failed to execute meshcli for channel query")?;
+
+        let stdout = String::from_utf8_lossy(&output.stdout);
+
+        // Parse response format: "0: Public [8b3387e9c5cdea6ac9e5edbaa115cd72]"
+        //                        "1: testing [cf80cd8aed482d5d1527d7dc72fceff8]"
+        for line in stdout.lines() {
+            if line.contains(name) {
+                // Try to extract number at the beginning
+                if let Some(colon_pos) = line.find(':') {
+                    if let Ok(num) = line[..colon_pos].trim().parse::<u32>() {
+                        return Ok(num);
+                    }
+                }
+            }
+        }
+
+        Err(anyhow!("Channel #{} not found after creation", name))
     }
 
     /// Send a message to the specified channel with automatic retry and rate limiting
@@ -195,10 +235,11 @@ impl MessageSender {
         channel: &ChannelSpec,
         message: &str,
     ) -> Result<()> {
-        // Ensure named channels exist first
-        if let ChannelSpec::Named(name) = channel {
-            self.ensure_channel_exists(name).await?;
-        }
+        // Ensure named channels exist first and get their channel number
+        let channel_num = match channel {
+            ChannelSpec::Numeric(num) => *num,
+            ChannelSpec::Named(name) => self.ensure_channel_exists(name).await?,
+        };
 
         // Rate limiting: enforce minimum interval between messages
         if let Some(last_time) = self.last_message_time {
@@ -212,7 +253,7 @@ impl MessageSender {
 
         // Attempt to send with retries
         for attempt in 1..=RETRY_ATTEMPTS {
-            match self.try_send_once(channel, message).await {
+            match self.try_send_once(channel_num, message).await {
                 Ok(()) => {
                     self.last_message_time = Some(Instant::now());
                     info!("Message sent successfully to channel {}", channel.display());
@@ -233,18 +274,12 @@ impl MessageSender {
     }
 
     /// Try to send a message once
-    async fn try_send_once(&self, channel: &ChannelSpec, message: &str) -> Result<()> {
+    async fn try_send_once(&self, channel_num: u32, message: &str) -> Result<()> {
         let mut cmd = Command::new("meshcli");
         self.conn_config.apply_to_command(&mut cmd);
 
-        match channel {
-            ChannelSpec::Numeric(num) => {
-                cmd.arg("chan").arg(num.to_string()).arg(message);
-            }
-            ChannelSpec::Named(name) => {
-                cmd.arg("chan").arg(format!("#{}", name)).arg(message);
-            }
-        }
+        // Always send using channel number
+        cmd.arg("chan").arg(channel_num.to_string()).arg(message);
 
         let output = cmd.output()
             .context("Failed to execute meshcli")?;

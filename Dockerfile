@@ -1,6 +1,6 @@
 # Multi-stage build for MeshCore SAME/EAS Alerter
-# Stage 1: Builder
-FROM rust:latest AS builder
+# Stage 1: Builder - Use bookworm as builder to match runtime GLIBC version
+FROM rust:bookworm AS builder
 
 WORKDIR /app
 
@@ -8,11 +8,11 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY src/ ./src/
 
-# Build release binary
+# Build release binary with optimizations
 RUN cargo build --release
 
 # Stage 2: Runtime
-FROM debian:trixie-slim
+FROM debian:bookworm-slim
 
 # Install runtime dependencies including Python, pip, and rtl-sdr tools
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -22,6 +22,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libusb-1.0-0 \
     sox \
     libsox-fmt-all \
+    udev \
+    usbutils \
     && rm -rf /var/lib/apt/lists/*
 
 # Install meshcore-cli (which provides meshcli)
@@ -37,14 +39,10 @@ COPY --from=builder /app/target/release/MeshCore-SAME-EAS-Alerter /app/
 COPY scripts/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
-# Create non-root user
-RUN useradd -m -u 1000 meshcore && chown -R meshcore:meshcore /app
-
-# Add user to dialout group for USB device access
-RUN usermod -a -G dialout meshcore
-
-# Use the non-root user
-USER meshcore
+# Run as root for USB device access
+# Docker handles privilege isolation at the container level
+# The --privileged flag in compose provides necessary access
+USER root
 
 # Default startup script
 ENTRYPOINT ["/app/entrypoint.sh"]

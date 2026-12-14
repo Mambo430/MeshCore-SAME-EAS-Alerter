@@ -2,30 +2,67 @@
 
 Deploy using Docker (recommended) or native installation.
 
-## Docker Quick Start (Recommended)
+## Docker Quick Start (Recommended) ⭐
 
-**IMPORTANT: RTL-SDR frequency is set in the rtl_fm command, not in docker-compose.yml**
+**Everything runs in ONE command:**
 
-**Terminal 1 - Start RTL-SDR audio stream with YOUR frequency:**
 ```bash
-# Find your local frequency: https://www.weather.gov/nwr/
-# Common frequencies:
-#   162.400 MHz (East US)
-#   162.550 MHz (Nationwide - most common)
-#   162.600 MHz (Public Safety)
-
-rtl_fm -f 162550000 -s 48000 -r 48000
-# Replace 162550000 with your local frequency in Hz
+docker-compose up
 ```
 
-**Terminal 2 - Start Docker container:**
-```bash
-docker-compose up -d           # Start
-docker-compose logs -f         # View logs
-docker-compose down            # Stop
+That's it! The container automatically:
+- ✅ Starts the RTL-SDR tuner
+- ✅ Connects to MeshCore node
+- ✅ Listens for SAME/EAS alerts
+- ✅ Creates channels automatically
+
+## Configuration
+
+All settings are environment variables in `docker-compose.yml`:
+
+```yaml
+environment:
+  RTL_FREQUENCY: "162550000"      # Your frequency in Hz
+  MESHCORE_PORT: "/dev/ttyUSB1"   # Serial port
+  ALERT_CHANNEL: "#weather"       # Alert channel
+  TEST_CHANNEL: "#testing"        # Test channel
+  LOG_LEVEL: "info"               # debug, info, warn, error
+  AUTO_CREATE: "true"             # Auto-create channels
 ```
 
-Default configuration runs with `#weather` channel and auto-channel creation.
+### Finding Your Frequency
+
+**Visit:** https://www.weather.gov/nwr/ (enter your ZIP code)
+
+**Common frequencies:**
+- **162.400 MHz** = `162400000` (East US)
+- **162.550 MHz** = `162550000` (Nationwide - most common) ⭐
+- **162.600 MHz** = `162600000` (Public Safety)
+
+### Changing Configuration
+
+**To change frequency:**
+```yaml
+RTL_FREQUENCY: "162400000"  # Edit this in docker-compose.yml
+```
+
+Then restart:
+```bash
+docker-compose down
+docker-compose up
+```
+
+**To change channels:**
+```yaml
+ALERT_CHANNEL: "#weather"      # Channel for real alerts
+TEST_CHANNEL: "#testing"       # Channel for test messages
+AUTO_CREATE: "true"            # Automatically create channels
+```
+
+**To enable debug logging:**
+```yaml
+LOG_LEVEL: "debug"
+```
 
 ## Prerequisites
 
@@ -41,6 +78,7 @@ Default configuration runs with `#weather` channel and auto-channel creation.
 sudo apt-get update
 sudo apt-get install docker.io docker-compose
 sudo usermod -aG docker $USER  # Optional: run without sudo
+newgrp docker                   # Activate group
 ```
 
 **Raspberry Pi OS:**
@@ -48,56 +86,258 @@ sudo usermod -aG docker $USER  # Optional: run without sudo
 curl -fsSL https://get.docker.com -o get-docker.sh
 sudo sh get-docker.sh
 sudo usermod -aG docker $USER
+newgrp docker
 ```
 
-Verify: `docker --version && docker-compose --version`
-
-## Changing Configuration
-
-### Frequency (RTL-SDR)
-Change the **rtl_fm** command frequency (outside container):
+**Verify installation:**
 ```bash
-rtl_fm -f 162550000 -s 48000 -r 48000
-#      ↑ Replace this with your frequency in Hz
+docker --version && docker-compose --version
 ```
 
-Find your frequency: https://www.weather.gov/nwr/
+## Managing the Container
 
-### Channels, Ports, Logging (In Container)
-Edit `docker-compose.yml` command section:
+### Start
+```bash
+docker-compose up                # Start and show logs
+docker-compose up -d             # Start in background
+```
+
+### View Logs
+```bash
+docker-compose logs -f           # Real-time logs
+docker-compose logs --tail 50    # Last 50 lines
+docker-compose logs > log.txt    # Save to file
+```
+
+### Stop
+```bash
+docker-compose down              # Stop container
+docker-compose stop              # Stop (don't remove)
+```
+
+### Restart
+```bash
+docker-compose restart           # Restart without rebuild
+docker-compose down && docker-compose up  # Full restart
+```
+
+### Rebuild
+```bash
+docker-compose up --build        # Rebuild image
+docker-compose build --no-cache  # Force fresh build
+```
+
+## Troubleshooting
+
+### "No RTL-SDR device detected"
+
+**Causes:**
+1. RTL-SDR not connected to USB
+2. Device mapping in docker-compose.yml is wrong
+3. Host system USB permissions issue
+
+**Fix:**
+```bash
+# Check if device is connected
+lsusb | grep -i realtek
+
+# Check device mapping
+docker-compose logs | grep "RTL-SDR"
+
+# Fix docker-compose.yml
+devices:
+  - /dev/bus/usb:/dev/bus/usb
+  - /dev/ttyUSB0:/dev/ttyUSB0  # RTL-SDR (if on ttyUSB0)
+  - /dev/ttyUSB1:/dev/ttyUSB1  # MeshCore (if on ttyUSB1)
+```
+
+### "Cannot connect to MeshCore"
+
+**Causes:**
+1. MeshCore device not connected
+2. Wrong serial port in docker-compose.yml
+3. MeshCore not powered on
+
+**Fix:**
+```bash
+# Check connected devices
+ls -l /dev/ttyUSB*
+
+# If only one device, adjust docker-compose.yml:
+devices:
+  - /dev/bus/usb:/dev/bus/usb
+  - /dev/ttyUSB0:/dev/ttyUSB0  # This is your MeshCore
+
+# Then change in environment:
+MESHCORE_PORT: "/dev/ttyUSB0"
+```
+
+### Container crashes on startup
+
+**Check logs:**
+```bash
+docker-compose logs | tail -100
+```
+
+**Common causes:**
+- Invalid RTL_FREQUENCY value
+- Missing device mappings
+- MeshCore not responding
+
+### High CPU usage
+
+**Reduce by:**
+1. Lowering LOG_LEVEL to "warn"
+2. Adjusting resource limits in docker-compose.yml
+3. Filtering by location codes (see CONFIGURATION.md)
+
+## Docker Deployment Options
+
+### Standard Build (Debian, 200MB)
+
+```bash
+docker-compose up
+```
+
+Uses `Dockerfile` with Debian Bookworm base.
+
+**Pros:**
+- More compatible
+- Easier to debug
+- More system utilities available
+
+**Cons:**
+- Larger image size (200MB)
+- Slightly more resource usage
+
+### Minimal Build (Alpine, 30MB)
+
+```bash
+docker build -f Dockerfile.alpine -t meshcore-alerter-alpine .
+docker run -d \
+  --device /dev/bus/usb:/dev/bus/usb \
+  --device /dev/ttyUSB1:/dev/ttyUSB1 \
+  --privileged \
+  -e RTL_FREQUENCY=162550000 \
+  -e MESHCORE_PORT=/dev/ttyUSB1 \
+  -e ALERT_CHANNEL="#weather" \
+  --name meshcore-alerter \
+  meshcore-alerter-alpine
+```
+
+**Pros:**
+- Tiny image size (30MB)
+- Fast startup
+- Minimal resource usage
+
+**Cons:**
+- Less compatible
+- Harder to debug
+- Fewer tools available
+
+## Running Multiple Instances
+
+**Docker Compose - Run multiple alerters on different frequencies:**
 
 ```yaml
-command:
-  - --port
-  - /dev/ttyUSB1              # MeshCore port
-  - --alert-channel
-  - "#weather"                # Alert channel name
-  - --test-channel
-  - "#testing"                # Test channel name
-  - --auto-create-channels    # Auto-create if missing
-  - --log-level
-  - info                       # debug, info, warn, error
+services:
+  alerter-weather:
+    build: .
+    container_name: meshcore-weather-alerts
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+      - /dev/ttyUSB0:/dev/ttyUSB0
+      - /dev/ttyUSB1:/dev/ttyUSB1
+    environment:
+      RTL_FREQUENCY: "162550000"  # Weather
+      MESHCORE_PORT: "/dev/ttyUSB1"
+      ALERT_CHANNEL: "#weather"
+
+  alerter-public-safety:
+    build: .
+    container_name: meshcore-public-alerts
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+      - /dev/ttyUSB2:/dev/ttyUSB2
+      - /dev/ttyUSB3:/dev/ttyUSB3
+    environment:
+      RTL_FREQUENCY: "162600000"  # Public Safety
+      MESHCORE_PORT: "/dev/ttyUSB3"
+      ALERT_CHANNEL: "#public-safety"
+```
+
+## Security
+
+The Docker container includes security best practices:
+
+```yaml
+security_opt:
+  - no-new-privileges:true        # Prevent privilege escalation
+  
+# Minimal device access:
+devices:
+  - /dev/bus/usb                  # Only USB bus
+  - /dev/ttyUSB1                  # Only specific serial port
+  
+# Resource limits:
+deploy:
+  resources:
+    limits:
+      cpus: '0.5'                 # Max CPU
+      memory: 128M                # Max memory
+```
+
+## Advanced Usage
+
+### Custom Command Arguments
+
+Edit the Docker entrypoint to pass additional arguments:
+
+```bash
+# Modify entrypoint to include location filtering:
+rtl_fm -f "$RTL_FREQUENCY" -s "$RTL_SAMPLE_RATE" -r "$RTL_SAMPLE_RATE" 2>&1 | \
+    /app/MeshCore-SAME-EAS-Alerter \
+        --port "$MESHCORE_PORT" \
+        --alert-channel "$ALERT_CHANNEL" \
+        --locations 006001,006003    # Only these locations
+        --log-level "$LOG_LEVEL"
+```
+
+### Environment from File
+
+Create `.env` file:
+```
+RTL_FREQUENCY=162550000
+MESHCORE_PORT=/dev/ttyUSB1
+ALERT_CHANNEL=#weather
+LOG_LEVEL=info
+```
+
+Then:
+```bash
+docker-compose --env-file .env up
+```
+
+### Docker Network
+
+For connecting to remote MeshCore:
+
+```yaml
+environment:
+  MESHCORE_PORT: "192.168.1.100:4242"  # TCP connection
 ```
 
 Then restart:
 ```bash
-docker-compose down && docker-compose up -d
+docker-compose down && docker-compose up
 ```
 
-## Docker Deployment
+## See Also
 
-### Standard (Debian-based, 200MB)
-
-```bash
-docker-compose up -d
-```
-
-Uses Dockerfile (Debian Trixie slim base).
-
-```bash
-docker build -f Dockerfile.alpine -t meshcore-alerter .
-docker run -d \
-  --device /dev/ttyUSB0 \
+- [CONFIGURATION.md](CONFIGURATION.md) - Detailed config options
+- [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - Fix common issues
+- [HARDWARE.md](HARDWARE.md) - RTL-SDR setup and antenna info
+- [README.md](README.md) - Project overview
   --device /dev/ttyUSB1 \
   -e ALERT_CHANNEL="#weather" \
   meshcore-alerter

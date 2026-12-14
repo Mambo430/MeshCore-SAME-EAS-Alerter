@@ -10,10 +10,8 @@ services:
       - /dev/bus/usb:/dev/bus/usb  # RTL-SDR USB access
       - /dev/ttyUSB1:/dev/ttyUSB1  # MeshCore Companion node serial port
     
-    # Allow container to access USB devices
-    privileged: false
-    cap_add:
-      - SYS_ADMIN
+    # Allow container to access USB and serial devices
+    privileged: true
     
     # Restart policy
     restart: unless-stopped
@@ -27,7 +25,7 @@ services:
       #   162.400 MHz = 162400000 (East US)
       #   162.550 MHz = 162550000 (Nationwide - most common) ⭐
       #   162.600 MHz = 162600000 (Public Safety)
-      RTL_FREQUENCY: "162550000"
+      RTL_FREQUENCY: "146520000"
       
       # RTL-SDR sample rate (usually 48000)
       RTL_SAMPLE_RATE: "48000"
