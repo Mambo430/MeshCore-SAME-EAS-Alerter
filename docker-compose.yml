@@ -25,7 +25,7 @@ services:
       #   162.400 MHz = 162400000 (East US)
       #   162.550 MHz = 162550000 (Nationwide - most common) ⭐
       #   162.600 MHz = 162600000 (Public Safety)
-      RTL_FREQUENCY: "146520000"
+      RTL_FREQUENCY: "162550000"
       
       # RTL-SDR sample rate (usually 48000)
       RTL_SAMPLE_RATE: "48000"
