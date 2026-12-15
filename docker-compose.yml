@@ -38,6 +38,9 @@ services:
       # Use hashtag format: #channel-name
       ALERT_CHANNEL: "#weather"
       TEST_CHANNEL: "#testing"
+
+      # Optional MeshCore flood scope; leave empty for normal unscoped flooding
+      REGION_SCOPE: ""
       
       # Logging level: debug, info, warn, error
       LOG_LEVEL: "info"

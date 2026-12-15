@@ -19,6 +19,7 @@ RTL_SAMPLE_RATE="${RTL_SAMPLE_RATE:-48000}"
 MESHCORE_PORT="${MESHCORE_PORT:-/dev/ttyUSB1}"
 ALERT_CHANNEL="${ALERT_CHANNEL:-#weather}"
 TEST_CHANNEL="${TEST_CHANNEL:-#testing}"
+REGION_SCOPE="${REGION_SCOPE:-}"
 LOG_LEVEL="${LOG_LEVEL:-info}"
 AUTO_CREATE="${AUTO_CREATE:-true}"
 
@@ -42,6 +43,11 @@ echo -e "${BLUE}MeshCore Configuration:${NC}"
 echo -e "  Port: ${GREEN}${MESHCORE_PORT}${NC}"
 echo -e "  Alert Channel: ${GREEN}${ALERT_CHANNEL}${NC}"
 echo -e "  Test Channel: ${GREEN}${TEST_CHANNEL}${NC}"
+if [ -n "$REGION_SCOPE" ]; then
+    echo -e "  Region Scope: ${GREEN}${REGION_SCOPE}${NC}"
+else
+    echo -e "  Region Scope: ${GREEN}unscoped flood${NC}"
+fi
 echo -e "  Log Level: ${GREEN}${LOG_LEVEL}${NC}"
 echo -e "  Auto-Create Channels: ${GREEN}${AUTO_CREATE}${NC}"
 echo
@@ -85,13 +91,21 @@ echo -e "${BLUE}Starting RTL-SDR tuner (rtl_fm)...${NC}"
 # rtl_fm output: raw audio stream
 # The alerter reads this via stdin
 # Redirect stderr to stdout so we can see any errors
+ALERTER_ARGS=(
+    --port "$MESHCORE_PORT"
+    --alert-channel "$ALERT_CHANNEL"
+    --test-channel "$TEST_CHANNEL"
+    --log-level "$LOG_LEVEL"
+)
+if [ -n "$REGION_SCOPE" ]; then
+    ALERTER_ARGS+=(--region-scope "$REGION_SCOPE")
+fi
+if [ "$AUTO_CREATE" = "true" ]; then
+    ALERTER_ARGS+=(--auto-create-channels)
+fi
+
 rtl_fm -f "$RTL_FREQUENCY" -s "$RTL_SAMPLE_RATE" -r "$RTL_SAMPLE_RATE" 2>&1 | \
-    /app/MeshCore-SAME-EAS-Alerter \
-        --port "$MESHCORE_PORT" \
-        --alert-channel "$ALERT_CHANNEL" \
-        --test-channel "$TEST_CHANNEL" \
-        --log-level "$LOG_LEVEL" \
-        $([ "$AUTO_CREATE" = "true" ] && echo "--auto-create-channels") &
+    /app/MeshCore-SAME-EAS-Alerter "${ALERTER_ARGS[@]}" &
 
 ALERTER_PID=$!
 
@@ -102,6 +116,9 @@ echo
 echo -e "${BLUE}Listening for SAME/EAS alerts...${NC}"
 echo -e "  Frequency: ${GREEN}$(awk "BEGIN {printf \"%.3f MHz\", $RTL_FREQUENCY/1000000}")${NC}"
 echo -e "  Channels: ${GREEN}${ALERT_CHANNEL}${NC} (alerts), ${GREEN}${TEST_CHANNEL}${NC} (testing)"
+if [ -n "$REGION_SCOPE" ]; then
+    echo -e "  Region scope: ${GREEN}${REGION_SCOPE}${NC}"
+fi
 echo
 echo -e "${YELLOW}To stop: Press Ctrl+C${NC}"
 echo -e "${BLUE}────────────────────────────────────────────────────────────${NC}"

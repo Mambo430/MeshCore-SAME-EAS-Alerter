@@ -118,16 +118,22 @@ struct MessageSender {
     last_message_time: Option<Instant>,
     conn_config: ConnectionConfig,
     auto_create_channels: bool,
+    region_scope: Option<String>,
     // Map channel names to their numeric IDs
     channel_map: Arc<Mutex<HashMap<String, u32>>>,
 }
 
 impl MessageSender {
-    fn new(conn_config: ConnectionConfig, auto_create_channels: bool) -> Self {
+    fn new(
+        conn_config: ConnectionConfig,
+        auto_create_channels: bool,
+        region_scope: Option<String>,
+    ) -> Self {
         MessageSender {
             last_message_time: None,
             conn_config,
             auto_create_channels,
+            region_scope,
             channel_map: Arc::new(Mutex::new(HashMap::new())),
         }
     }
@@ -308,16 +314,14 @@ impl MessageSender {
 
     /// Try to send a message once
     async fn try_send_once(&self, channel_num: u32, message: &str) -> Result<()> {
-        let mut cmd = Command::new("meshcli");
-        self.conn_config.apply_to_command(&mut cmd);
+        let mut cmd = self.channel_message_command(channel_num, message);
 
-        // Send message to channel using the chan command
-        cmd.arg("chan").arg(channel_num.to_string()).arg(message);
+        debug!(
+            "Sending message to channel {} via meshcli: {}",
+            channel_num, message
+        );
 
-        debug!("Sending message to channel {} via meshcli: {}", channel_num, message);
-        
-        let output = cmd.output()
-            .context("Failed to execute meshcli")?;
+        let output = cmd.output().context("Failed to execute meshcli")?;
 
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -334,6 +338,18 @@ impl MessageSender {
 
         debug!("meshcli response: {}", stdout);
         Ok(())
+    }
+
+    fn channel_message_command(&self, channel_num: u32, message: &str) -> Command {
+        let mut cmd = Command::new("meshcli");
+        self.conn_config.apply_to_command(&mut cmd);
+
+        if let Some(scope) = &self.region_scope {
+            cmd.arg("scope").arg(scope);
+        }
+
+        cmd.arg("chan").arg(channel_num.to_string()).arg(message);
+        cmd
     }
 }
 
@@ -378,6 +394,10 @@ struct Args {
     /// Automatically create channels if they don't exist
     #[arg(long)]
     auto_create_channels: bool,
+
+    /// Optional MeshCore region scope for outgoing channel messages
+    #[arg(long)]
+    region_scope: Option<String>,
 }
 
 impl Args {
@@ -421,6 +441,13 @@ impl Args {
         let log_level = parse_log_level(&self.log_level)
             .context("Invalid log level")?;
 
+        let region_scope = self
+            .region_scope
+            .as_deref()
+            .map(str::trim)
+            .filter(|scope| !scope.is_empty())
+            .map(str::to_owned);
+
         Ok(ValidatedConfig {
             alert_channel,
             test_channel,
@@ -429,6 +456,7 @@ impl Args {
             location_filters: self.locations.clone(),
             log_level,
             auto_create_channels: self.auto_create_channels,
+            region_scope,
         })
     }
 }
@@ -444,6 +472,7 @@ struct ValidatedConfig {
     log_level: LevelFilter,
     #[allow(dead_code)]
     auto_create_channels: bool, // Will be used in Milestone 4
+    region_scope: Option<String>,
 }
 
 // ============================================================================
@@ -712,7 +741,11 @@ async fn main() -> Result<()> {
     let location_map = load_location_map().await?;
 
     // Create message sender with rate limiting and channel management
-    let mut sender = MessageSender::new(config.conn_config.clone(), config.auto_create_channels);
+    let mut sender = MessageSender::new(
+        config.conn_config.clone(),
+        config.auto_create_channels,
+        config.region_scope.clone(),
+    );
 
     // Start background connection monitor
     let monitor_config = config.conn_config.clone();
@@ -740,6 +773,10 @@ async fn main() -> Result<()> {
     if !config.location_filters.is_empty() {
         info!("Location filter active: {:?}", config.location_filters);
     }
+    info!(
+        "MeshCore region scope: {}",
+        config.region_scope.as_deref().unwrap_or("unscoped")
+    );
 
     // Set up audio stream from stdin
     let stdin = io::stdin();
@@ -860,6 +897,45 @@ mod tests {
     #[test]
     fn test_channel_spec_named_empty() {
         assert!(ChannelSpec::parse("#").is_err());
+    }
+
+    #[test]
+    fn test_channel_message_command_uses_region_scope_when_configured() {
+        let sender = MessageSender::new(
+            ConnectionConfig::new(None, Some("/dev/ttyUSB1".to_string())),
+            false,
+            Some("#local".to_string()),
+        );
+        let args: Vec<_> = sender
+            .channel_message_command(2, "Alert")
+            .get_args()
+            .map(|arg| arg.to_str().unwrap().to_string())
+            .collect();
+
+        assert_eq!(
+            args,
+            vec![
+                "-s",
+                "/dev/ttyUSB1",
+                "scope",
+                "#local",
+                "chan",
+                "2",
+                "Alert"
+            ]
+        );
+    }
+
+    #[test]
+    fn test_channel_message_command_preserves_unscoped_send() {
+        let sender = MessageSender::new(ConnectionConfig::new(None, None), false, None);
+        let args: Vec<_> = sender
+            .channel_message_command(2, "Alert")
+            .get_args()
+            .map(|arg| arg.to_str().unwrap().to_string())
+            .collect();
+
+        assert_eq!(args, vec!["chan", "2", "Alert"]);
     }
 
     #[test]

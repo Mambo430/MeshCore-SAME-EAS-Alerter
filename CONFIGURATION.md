@@ -43,6 +43,12 @@ Choose **one** of these:
   - Set to empty string to disable test messages
   - Example: `TEST_CHANNEL=""`
 
+- **`REGION_SCOPE`** - Optional MeshCore flood scope for outgoing channel messages
+  - Leave empty (default) to use normal unscoped flooding
+  - Set to a configured MeshCore region name, such as `#local`
+  - Applies to alert and test messages, including every chunk of a long alert
+  - The region must be configured on repeaters along the route
+
 ### Processing Options
 - **`AUTO_CREATE_CHANNELS`** - Auto-create channels if missing (default: `true`)
   - Values: `true`, `false`, `1`, `0`
@@ -92,6 +98,10 @@ Pass these directly to the binary. Use when deploying with Docker or systemd.
                           If not provided, test messages are ignored
                           Default: not set
                           Examples: 1, "#testing", "#tests"
+
+--region-scope <NAME>     Optional MeshCore flood scope for outgoing messages
+                          Omit this option for normal unscoped flooding
+                          Example: "#local"
 ```
 
 ### Processing Arguments
@@ -135,6 +145,7 @@ Pass these directly to the binary. Use when deploying with Docker or systemd.
 export RTL_FM_FREQUENCY=162400000
 export MESHCORE_PORT=/dev/ttyUSB0
 export ALERT_CHANNEL="#weather-east"
+export REGION_SCOPE="#local"
 export LOG_LEVEL=debug
 bash ./meshcore-same-eas-alerter.sh
 ```
@@ -214,6 +225,7 @@ Environment="ALERT_CHANNEL=#weather-alt"
 | MeshCore Host | (none) | `MESHCORE_HOST` | `--host` |
 | Alert Channel | 0 | `ALERT_CHANNEL` | `--alert-channel` |
 | Test Channel | (none) | `TEST_CHANNEL` | `--test-channel` |
+| Region Scope | (none; unscoped) | `REGION_SCOPE` | `--region-scope` |
 | Auto-create Channels | false | `AUTO_CREATE_CHANNELS` | `--auto-create-channels` |
 | Sample Rate | 48000 Hz | (none) | `--rate` |
 | Location Filter | (none) | (none) | `--locations` |

@@ -35,6 +35,7 @@ environment:
   MESHCORE_PORT: "/dev/ttyUSB1"   # Serial port
   ALERT_CHANNEL: "#weather"       # Alert channel
   TEST_CHANNEL: "#testing"        # Test channel
+  REGION_SCOPE: ""                # Optional MeshCore region; empty keeps normal flooding
   LOG_LEVEL: "info"               # debug, info, warn, error
   AUTO_CREATE: "true"             # Auto-create channels
 ```
