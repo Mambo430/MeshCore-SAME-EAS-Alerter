@@ -178,7 +178,13 @@ impl MessageSender {
         self.conn_config.apply_to_command(&mut cmd);
 
         // Use add_channel command which is the standard way to create channels
-        cmd.arg("add_channel").arg(name);
+        // Always prefix with # to ensure channels are created as hashtag channels
+        let channel_name = if name.starts_with('#') {
+            name.to_string()
+        } else {
+            format!("#{}", name)
+        };
+        cmd.arg("add_channel").arg(&channel_name);
 
         let output = cmd.output()
             .context("Failed to execute meshcli for channel creation")?;
@@ -219,12 +225,23 @@ impl MessageSender {
         let stdout = String::from_utf8_lossy(&output.stdout);
 
         // Parse response format: "0: Public [8b3387e9c5cdea6ac9e5edbaa115cd72]"
-        //                        "1: testing [cf80cd8aed482d5d1527d7dc72fceff8]"
+        //                        "1: #testing [cf80cd8aed482d5d1527d7dc72fceff8]"
         let mut found_channels = Vec::new();
+        
+        // Normalize the search name (remove # if present for matching)
+        let search_name = name.trim_start_matches('#');
+        
         for line in stdout.lines() {
-            if line.contains(name) {
-                // Try to extract number at the beginning
-                if let Some(colon_pos) = line.find(':') {
+            // Extract the channel name from the line
+            // Format: "<number>: <name> [<key>]"
+            if let Some(colon_pos) = line.find(':') {
+                let after_colon = &line[colon_pos + 1..].trim();
+                // The name might have a # prefix
+                let channel_name = after_colon.split_whitespace().next().unwrap_or("");
+                let normalized_channel_name = channel_name.trim_start_matches('#');
+                
+                // Match if the names are equal (with or without #)
+                if normalized_channel_name == search_name {
                     if let Ok(num) = line[..colon_pos].trim().parse::<u32>() {
                         found_channels.push((num, line.to_string()));
                     }
