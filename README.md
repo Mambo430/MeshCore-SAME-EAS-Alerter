@@ -204,25 +204,6 @@ environment:
 
 ---
 
-## 📊 Testing
-
-### Quick Test
-
-Send a test message manually to verify everything works:
-
-```bash
-# Inside the container
-docker-compose exec meshcore-alerter bash -c "
-  meshcli -s /dev/ttyUSB1 chan 1 'Test'
-"
-```
-
-You should see an auto-reply "ACK at Apollo Beach, FL" in your MeshCore node.
-
-For comprehensive testing procedures, see **[TESTING.md](TESTING.md)**.
-
----
-
 ## 📄 License
 
 This project is licensed under the **MIT License** - see [LICENSE](LICENSE) file for details.
