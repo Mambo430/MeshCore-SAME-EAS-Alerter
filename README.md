@@ -6,7 +6,7 @@
 [![Language: Rust](https://img.shields.io/badge/Language-Rust-orange.svg)](https://www.rust-lang.org/)
 [![Docker Support](https://img.shields.io/badge/Docker-Supported-blue.svg)](https://www.docker.com/)
 
-[National Weather Service](https://www.weather.gov/) • [Emergency Alert System](https://www.fema.gov/emergency-managers/practitioners/integrated-public-alert-warning-system/public/emergency-alert-system) • [MeshCore Network](https://meshcore.co.uk)
+[National Weather Service](https://www.weather.gov/) • [Emergency Alert System](https://www.fema.gov/emergency-managers/practitioners/integrated-public-alert-warning-system/public/emergency-alert-system) • [MeshCore Network](https://meshcore.io)
 
 </div>
 
